@@ -206,7 +206,7 @@ static int cmd_compute(void) {
 	}
 	printf("saxpy: n=%u %s (%u wrong), %.2f ms incl. submit\n", n, bad ? "FAIL" : "PASS", bad, (t1 - t0) * 1e3);
 
-	// FMA throughput. Warm up once, then time several dispatches in one submit.
+	// FMA throughput. Warm up once, then time repeated submits of the same command buffer.
 	// CPU devices (lavapipe) get fewer dispatches so a run stays under a minute.
 	const uint32_t fn = 1u << 20, iters = 4096, reps = props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU ? 2 : 64;
 	pc.n = fn; pc.iters = iters;
@@ -219,15 +219,11 @@ static int cmd_compute(void) {
 	vkCmdDispatch(cb, fn / 256, 1, 1);
 	CK(vkEndCommandBuffer(cb));
 	submitwait(cb);
-	vkResetCommandBuffer(cb, 0);
-	CK(vkBeginCommandBuffer(cb, &bb));
-	vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pipes[1]);
-	vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pl, 0, 1, &ds, 0, NULL);
-	vkCmdPushConstants(cb, pl, VK_SHADER_STAGE_COMPUTE_BIT, 0, 12, &pc);
-	for (uint32_t r = 0; r < reps; r++) vkCmdDispatch(cb, fn / 256, 1, 1);
-	CK(vkEndCommandBuffer(cb));
+	// One submit of 64 dispatches took over two seconds on an integrated Radeon
+	// through Venus and triggered host graphics ring resets even with correct
+	// readback. Fence each dispatch before reusing its output and command buffer.
 	t0 = now();
-	submitwait(cb);
+	for (uint32_t r = 0; r < reps; r++) submitwait(cb);
 	t1 = now();
 	// Check against the same recurrence on the CPU (tolerance: the GPU may or may not fuse identically).
 	const int saxpy_ok = bad == 0;
@@ -241,7 +237,7 @@ static int cmd_compute(void) {
 		if (!isfinite(ys[i]) || fabsf(ys[i] - s) > 1e-3f * fabsf(s) + 1e-5f) { if (bad < 5) fprintf(stderr, "fma mismatch at %u: %f != %f\n", i, ys[i], s); bad++; }
 	}
 	double flop = (double)fn * iters * 8 * 2 * reps;
-	printf("fma: %s (%u wrong of %u checked), %.1f GFLOPS (%.2f ms for %u dispatches)\n", bad ? "FAIL" : "PASS", bad, (fn + 4098) / 4099,
+	printf("fma: %s (%u wrong of %u checked), %.1f GFLOPS (%.2f ms for %u dispatches incl. submits)\n", bad ? "FAIL" : "PASS", bad, (fn + 4098) / 4099,
 	       flop / (t1 - t0) / 1e9, (t1 - t0) * 1e3, reps);
 	for (int i = 0; i < 2; i++) vkDestroyPipeline(dev, pipes[i], NULL);
 	vkDestroyDescriptorPool(dev, dp, NULL);
