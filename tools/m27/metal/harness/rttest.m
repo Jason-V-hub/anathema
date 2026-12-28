@@ -139,13 +139,17 @@ static void calibrate(void)
 	uint32_t it = 1 << 16;
 	for (;;) {
 		double t = 1e9;
-		for (int k = 0; k < 3; k++) { // the shortest: lavapipe compiles in the first run, and a busy machine makes one long (cases 38 and 41 then got far too little work)
+		int samples = 3;
+		for (int k = 0; k < samples; k++) { // the shortest: lavapipe compiles in the first run, and a busy machine makes one long (cases 38 and 41 then got far too little work)
 			id<MTLCommandBuffer> cb = [queue commandBuffer];
 			encodeBusy(cb, o, it);
 			CFTimeInterval t0 = CACurrentMediaTime();
 			[cb commit];
 			[cb waitUntilCompleted];
 			t = MIN(t, CACurrentMediaTime() - t0);
+			// A GPU leaving its idle clock can still be slow at the first 20 ms sample.
+			// Measure the same work again while warm before sizing the timed cases.
+			if (k == 2 && t > 0.02 && t < 0.1) samples = 6;
 		}
 		if (t > 0.02 || it >= (1u << 30)) { // times 4 once more is 0: without an end on a card that does nothing
 			busyIters = (uint32_t)(it * (0.05 / t));
