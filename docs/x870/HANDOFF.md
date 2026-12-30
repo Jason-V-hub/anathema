@@ -3,6 +3,8 @@
 
 26 December 2026 · Anathema installer 0.1.2 · macOS 27.3 target · [MIT](../../LICENSE)
 
+**29 December follow-up** · [X870 Resizable BAR measurements](REBAR.md) document a 32 GiB RX 7900 XTX BAR0 after native enumeration and a working onboard RTL8125D link. The build notes below describe the earlier baseline.
+
 **First task on the Mac** — build and verify the Intel x86_64 AnathemaRGE kernel extension for the desktop's Realtek RTL8125D. Keep the bundle local and unsigned. The Mac is the build host. Hardware testing belongs on the X870 PC.
 
 ## Get the right sources

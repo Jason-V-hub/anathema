@@ -6,7 +6,7 @@ Anyone, human or agent, may commit changes to this file directly to `main`, with
 
 ## Where it stands
 
-Updated 2026-12-23.
+Updated 2026-12-29.
 
 Target: macOS 27.3, the final release (26C62). One row per PC. ✅ works · 🟡 partly or slow · ❌ not working yet · untested
 
@@ -17,6 +17,7 @@ Target: macOS 27.3, the final release (26C62). One row per PC. ✅ works · 🟡
 | HP ProDesk 400 G5 (Coffee Lake) | ✅ | untested | untested | ✅ | ✅ | untested | 🟡 | ✅ |
 | Ryzen 5 5500 + GTX 1650 (A520MHP) | ✅ | ✅ | ✅ | ✅ | untested | untested | 🟡 whole desktop in test starts | ✅ 12 threads |
 | HP 14" laptop (Core 3 100U, Raptor Lake) | 🟡 local build | ✅ | 🟡 software drawing, slow | untested | ➖ no port | untested | 🟡 test apps only | 🟡 `cpus=2` |
+| [X870 + Ryzen 9 9900X](docs/x870/REBAR.md) | ✅ local build | ✅ | ✅ | untested | ✅ onboard | untested | 🟡 610M framebuffer, no Metal | untested (one enabled) |
 
 These rows are machines with our own measurements. Reports from testers are [further down](#reported-by-testers).
 
@@ -74,6 +75,10 @@ These were in the status table before. They have been tried in QEMU and on the m
 ## Log
 
 Newest first. One line per milestone, finding or fix, with the date. Link commits or pull requests where you can.
+
+### 2026-12-29
+
+- [X870 native ReBAR test](docs/x870/REBAR.md) on 26C62 with a local loader and kernel collection retained a relocated 32 GiB RX 7900 XTX BAR0. The 610M drove the desktop, Metal found no devices and onboard RTL8125D Ethernet worked.
 
 ### 2026-12-24
 
